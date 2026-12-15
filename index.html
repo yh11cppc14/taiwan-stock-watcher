@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="跨平台台股每日監看工具（支援手機、Windows、Mac），內建自選股追蹤、到價提醒、K線圖表與完全零基礎新手看盤教學。" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>台股每日監看 &amp; 新手看盤學堂</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --primary: #0f172a;
+      --primary-fg: #ffffff;
+      --accent: #2563eb;
+      /* 台股慣例：紅漲綠跌 */
+      --up: #d92d20;
+      --up-bg: rgba(217, 45, 32, 0.10);
+      --down: #079455;
+      --down-bg: rgba(7, 148, 85, 0.10);
+      --flat: #64748b;
+      --flat-bg: rgba(100, 116, 139, 0.10);
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263244;
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --primary: #f8fafc;
+      --primary-fg: #0f172a;
+      --accent: #60a5fa;
+      --up: #f97066;
+      --up-bg: rgba(249, 112, 102, 0.14);
+      --down: #34d399;
+      --down-bg: rgba(52, 211, 153, 0.14);
+      --flat: #94a3b8;
+      --flat-bg: rgba(148, 163, 184, 0.14);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 16px 88px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--down);
+    }
+    .status-dot.demo { background: var(--warn); }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { opacity: 0.92; background: var(--primary); }
+    .btn-sm { padding: 5px 10px; font-size: 13px; }
+    .btn-icon { width: 34px; height: 34px; padding: 0; }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 18px;
+      scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      white-space: nowrap;
+      padding: 9px 16px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { background: var(--surface); color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .grid-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-subtle);
+      margin-bottom: 4px;
+    }
+    .metric-value {
+      font-size: 22px;
+      font-weight: 700;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .metric-sub {
+      font-size: 12px;
+      margin-top: 2px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .flat { color: var(--flat); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .badge.up { background: var(--up-bg); color: var(--up); }
+    .badge.down { background: var(--down-bg); color: var(--down); }
+    .badge.flat { background: var(--flat-bg); color: var(--flat); }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); }
+
+    /* Controls row */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .search-group {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+      max-width: 440px;
+    }
+    .input {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .input:focus { border-color: var(--accent); }
+
+    /* Master-detail layout */
+    .watch-layout {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .watch-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Stock list */
+    .stock-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .stock-row {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr 0.85fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .stock-row:hover { background: var(--surface-2); }
+    .stock-row.selected {
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+    .stock-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+    .stock-name {
+      font-weight: 700;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .stock-price {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .stock-change {
+      text-align: right;
+    }
+    .remove-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-subtle);
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .remove-btn:hover { background: var(--up-bg); color: var(--up); }
+
+    /* Detail Panel */
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-title { font-size: 20px; font-weight: 700; }
+    .detail-price-big {
+      font-size: 28px;
+      font-weight: 800;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      text-align: right;
+    }
+    .ohlc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 480px) {
+      .ohlc-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .ohlc-box {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .ohlc-box .k { font-size: 11px; color: var(--text-subtle); }
+    .ohlc-box .v {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 14px;
+      margin-top: 2px;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      height: 220px;
+      margin-bottom: 14px;
+      position: relative;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .beginner-tip-box {
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 12px;
+    }
+    .beginner-tip-box strong { color: var(--text); }
+
+    /* Alert Panel */
+    .alert-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    @media (max-width: 640px) {
+      .alert-form { grid-template-columns: 1fr 1fr; }
+    }
+    .alert-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    /* Tutorial Section */
+    .lesson-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .lesson-card h3 {
+      font-size: 16px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-num {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .lesson-card p, .lesson-card li {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .lesson-card ul { padding-left: 18px; margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+
+    /* Interactive K-line simulator */
+    .kline-sim {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .kline-sim { grid-template-columns: 1fr; }
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .slider-val { width: 52px; text-align: right; font-family: var(--mono); font-weight: 600; }
+
+    /* Calculator */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .calc-result {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    /* Quiz */
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-top: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .quiz-option:hover { background: var(--surface-2); }
+    .quiz-option.correct { border-color: var(--down); background: var(--down-bg); }
+    .quiz-option.wrong { border-color: var(--up); background: var(--up-bg); }
+
+    .hidden { display: none !important; }
+    .section-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; }
+    .muted { color: var(--text-subtle); font-size: 13px; }
+    .mt-12 { margin-top: 12px; }
+    .mb-12 { margin-bottom: 12px; }
+
+    /* Mobile bottom nav */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      z-index: 40;
+      justify-content: space-around;
+    }
+    @media (max-width: 640px) {
+      .nav-tabs { display: none; }
+      .mobile-nav { display: flex; }
+    }
+    .mobile-nav button {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-subtle);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .mobile-nav button.active {
+      color: var(--accent);
+      background: var(--surface-2);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">台股</div>
+        <div>
+          <h1>台股每日監看 &amp; 新手學堂</h1>
+          <div class="brand-sub">紅漲綠跌 · 支援手機 / Windows / Mac</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="dataSourcePill" class="status-pill">
+          <span id="statusDot" class="status-dot demo"></span>
+          <span id="statusText">離線示範資料</span>
+        </span>
+        <button id="refreshBtn" class="btn btn-sm" title="重新整理報價">↻ 更新報價</button>
+        <button id="themeBtn" class="btn btn-sm btn-icon" title="切換深色/淺色模式">☾</button>
+      </div>
+    </header>
+
+    <!-- Desktop Tabs -->
+    <nav class="nav-tabs" aria-label="主導覽">
+      <button class="tab-btn active" data-tab="watchlist">每日監看清單</button>
+      <button class="tab-btn" data-tab="alerts">到價提醒</button>
+      <button class="tab-btn" data-tab="learn">新手一步步學看盤</button>
+      <button class="tab-btn" data-tab="calc">新手試算機</button>
+      <button class="tab-btn" data-tab="setup">跨裝置使用指南</button>
+    </nav>
+
+    <!-- TAB 1: WATCHLIST -->
+    <section id="tab-watchlist">
+      <div class="grid-summary">
+        <div class="card">
+          <div class="metric-label">加權指數 (TAIEX)</div>
+          <div id="taiexVal" class="metric-value up">23,142.50</div>
+          <div id="taiexChg" class="metric-sub up">▲ +168.32 (+0.73%)</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">市場狀態（台北時間）</div>
+          <div id="marketStatus" class="metric-value" style="font-size:18px;">—</div>
+          <div id="clockText" class="metric-sub flat">09:00–13:30 開盤</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">自選股漲跌分布</div>
+          <div id="breadthVal" class="metric-value" style="font-size:18px;">—</div>
+          <div class="metric-sub flat">紅漲 / 綠跌 / 平盤</div>
+        </div>
+        <div class="card">
+          <div class="metric-label">已觸發提醒</div>
+          <div id="alertCountVal" class="metric-value">0</div>
+          <div class="metric-sub flat">可於「到價提醒」設定</div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="search-group">
+          <input id="addStockInput" class="input" type="text" placeholder="輸入台股代號或名稱（例如 2330、0050、2317）" />
+          <button id="addStockBtn" class="btn btn-primary">＋ 加入</button>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm preset-btn" data-preset="etf">新手 ETF 組</button>
+          <button class="btn btn-sm preset-btn" data-preset="bluechip">權值龍頭組</button>
+          <button class="btn btn-sm preset-btn" data-preset="finance">存股金融組</button>
+        </div>
+      </div>
+
+      <div class="watch-layout">
+        <!-- Left: Stock List -->
+        <div>
+          <div id="stockList" class="stock-list"></div>
+          <p class="muted mt-12">💡 提示：點擊任一檔股票可在右側查看近 20 日走勢、開高低收與白話解讀。自選股會自動儲存在本機瀏覽器。</p>
+        </div>
+
+        <!-- Right: Detail Panel -->
+        <div class="card" id="detailPanel">
+          <div class="detail-header">
+            <div>
+              <div id="dCode" class="stock-code">2330 · 半導體</div>
+              <div id="dName" class="detail-title">台積電</div>
+            </div>
+            <div>
+              <div id="dPrice" class="detail-price-big up">1,045.0</div>
+              <div id="dChange" style="text-align:right; margin-top:4px;"><span class="badge up">▲ +15.0 (+1.46%)</span></div>
+            </div>
+          </div>
+
+          <div class="ohlc-grid">
+            <div class="ohlc-box"><div class="k">開盤價</div><div id="dOpen" class="v">—</div></div>
+            <div class="ohlc-box"><div class="k">最高價</div><div id="dHigh" class="v up">—</div></div>
+            <div class="ohlc-box"><div class="k">最低價</div><div id="dLow" class="v down">—</div></div>
+            <div class="ohlc-box"><div class="k">成交量(張)</div><div id="dVol" class="v">—</div></div>
+            <div class="ohlc-box"><div class="k">本益比 P/E</div><div id="dPe" class="v">—</div></div>
+            <div class="ohlc-box"><div class="k">殖利率</div><div id="dYield" class="v">—</div></div>
+            <div class="ohlc-box"><div class="k">買一張約需</div><div id="dLotCost" class="v">—</div></div>
+            <div class="ohlc-box"><div class="k">20日均線(月線)</div><div id="dMa20" class="v">—</div></div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="klineCanvas"></canvas>
+          </div>
+          <div class="muted" style="font-size:12px; display:flex; justify-content:space-between;">
+            <span>近 20 交易日模擬/歷史 K 線（紅K收漲、綠K收跌）</span>
+            <span style="color:var(--accent);">— 5日線</span>
+          </div>
+
+          <div id="dBeginnerTip" class="beginner-tip-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ALERTS -->
+    <section id="tab-alerts" class="hidden">
+      <div class="card mb-12">
+        <h2 class="section-title">設定每日到價提醒</h2>
+        <p class="muted">設定目標價後，每次更新報價時會自動檢查是否達到條件（本機瀏覽器自動保存）。</p>
+        <div class="alert-form">
+          <select id="alertStockSelect" class="input"></select>
+          <select id="alertCondSelect" class="input">
+            <option value="gte">價格 高於或等於 (≥)</option>
+            <option value="lte">價格 低於或等於 (≤)</option>
+          </select>
+          <input id="alertPriceInput" class="input" type="number" step="0.1" placeholder="輸入目標價（元）" />
+          <button id="addAlertBtn" class="btn btn-primary">新增提醒</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="section-title">我的提醒清單</h3>
+        <div id="alertList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: BEGINNER TUTORIAL -->
+    <section id="tab-learn" class="hidden">
+      <div class="lesson-grid">
+        <article class="card lesson-card">
+          <h3><span class="step-num">1</span>股票是什麼？買的是什麼？</h3>
+          <p>把一家公司想像成一間「超賺錢的珍珠奶茶店」，老闆把店分成 1,000 份，每一份就是 <strong>1 股</strong>。</p>
+          <ul>
+            <li><strong>賺價差</strong>：店越開越大，原本 100 元的一份漲到 120 元，賣掉賺 20 元。</li>
+            <li><strong>領股利（配息）</strong>：年底店賺錢了，按比例分紅給股東，這就是「殖利率」的來源。</li>
+          </ul>
+        </article>
+
+        <article class="card lesson-card">
+          <h3><span class="step-num">2</span>台股必懂 4 大規則</h3>
+          <ul>
+            <li><strong>交易時間</strong>：週一至週五 <strong>09:00 – 13:30</strong>（週末與國定假日休市）。</li>
+            <li><strong>紅漲綠跌</strong>：台灣與歐美相反！<span class="up"><strong>紅色代表上漲</strong></span>、<span class="down"><strong>綠色代表下跌</strong></span>。</li>
+            <li><strong>一張 vs 零股</strong>：1 張 = 1,000 股（例如股價 50 元，買一張要 5 萬元）；小資族可買「零股」（1～999 股）。</li>
+            <li><strong>漲跌幅限制</strong>：單日最多漲 +10%（漲停）或跌 -10%（跌停）。</li>
+          </ul>
+        </article>
+
+        <article class="card lesson-card">
+          <h3><span class="step-num">3</span>看盤畫面 4 個關鍵數字</h3>
+          <ul>
+            <li><strong>開 / 高 / 低 / 收</strong>：今天第一筆成交價、最高價、最低價、最後收盤價。</li>
+            <li><strong>成交量（張）</strong>：今天大家總共買賣了幾張。量太少（例如每天不到 100 張）要小心不好賣。</li>
+            <li><strong>本益比（P/E）</strong>：股價 ÷ 每年每股賺的錢（EPS），可理解成「幾年回本」。一般 10–20 倍較常見。</li>
+            <li><strong>殖利率（%）</strong>：每年配息 ÷ 股價。例如股價 100 元配 5 元，殖利率就是 5%。</li>
+          </ul>
+        </article>
+
+        <article class="card lesson-card">
+          <h3><span class="step-num">4</span>新手起手式：先看懂 ETF</h3>
+          <p>不知道怎麼挑單一公司？可以先認識 <strong>ETF（指數型股票基金）</strong>，等於一次買進一籃子好公司，分散風險：</p>
+          <ul>
+            <li><strong>0050（元大台灣50）</strong>：一次買進台灣市值前 50 大公司（含台積電、鴻海、聯發科等）。</li>
+            <li><strong>0056 / 00878</strong>：高股息 ETF，主打穩定配息，適合想領現金流的族群。</li>
+            <li><strong>紀律心法</strong>：只用「閒錢」投資、定期定額分散進場時間、不借錢買股。</li>
+          </ul>
+        </article>
+      </div>
+
+      <!-- Interactive K-line Sandbox -->
+      <div class="card mb-12">
+        <h3 class="section-title">互動體驗：30 秒看懂一根 K 線（蠟燭圖）</h3>
+        <p class="muted mb-12">拖動右側滑桿改變「開盤、最高、最低、收盤」價格，觀察左邊 K 線怎麼變化！</p>
+        <div class="kline-sim">
+          <div style="text-align:center;">
+            <svg id="klineSvg" viewBox="0 0 200 220" width="200" height="220" style="background:var(--surface-2); border-radius:10px;"></svg>
+            <div id="klineExplain" class="muted mt-12" style="font-weight:600; color:var(--text);"></div>
+          </div>
+          <div>
+            <div class="slider-row">
+              <span>開盤價</span>
+              <input id="simOpen" type="range" min="80" max="120" value="95" />
+              <span id="simOpenVal" class="slider-val">95</span>
+            </div>
+            <div class="slider-row">
+              <span>收盤價</span>
+              <input id="simClose" type="range" min="80" max="120" value="110" />
+              <span id="simCloseVal" class="slider-val">110</span>
+            </div>
+            <div class="slider-row">
+              <span>最高價</span>
+              <input id="simHigh" type="range" min="80" max="120" value="116" />
+              <span id="simHighVal" class="slider-val">116</span>
+            </div>
+            <div class="slider-row">
+              <span>最低價</span>
+              <input id="simLow" type="range" min="80" max="120" value="90" />
+              <span id="simLowVal" class="slider-val">90</span>
+            </div>
+            <div class="beginner-tip-box">
+              <strong>口訣記起來：</strong><br />
+              • <strong>收盤 &gt; 開盤</strong> → <span class="up"><strong>紅 K 棒</strong></span>（今天買氣贏，股價往上收）<br />
+              • <strong>收盤 &lt; 開盤</strong> → <span class="down"><strong>綠 K 棒</strong></span>（今天賣壓重，股價往下收）<br />
+              • <strong>上下細線（影線）</strong>：代表盤中曾經衝到最高或殺到最低的痕跡。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Quiz -->
+      <div class="card">
+        <h3 class="section-title">新手小測驗（測試自己學會了沒）</h3>
+        <div id="quizContainer"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CALCULATOR -->
+    <section id="tab-calc" class="hidden">
+      <div class="card mb-12">
+        <h2 class="section-title">台股買賣成本與損益試算機</h2>
+        <p class="muted">台股買進需付手續費（公定 0.1425%，多數券商電子下單打折約 2.8～6 折），賣出除手續費外還需繳 <strong>0.3% 證交稅</strong>（ETF 為 0.1%）。</p>
+        <div class="calc-grid">
+          <div>
+            <label class="metric-label" for="cBuyPrice">買進股價（元）</label>
+            <input id="cBuyPrice" class="input" type="number" value="100" step="0.5" />
+          </div>
+          <div>
+            <label class="metric-label" for="cSellPrice">預估賣出價（元）</label>
+            <input id="cSellPrice" class="input" type="number" value="110" step="0.5" />
+          </div>
+          <div>
+            <label class="metric-label" for="cShares">股數（1張 = 1000股）</label>
+            <input id="cShares" class="input" type="number" value="1000" step="100" />
+          </div>
+          <div>
+            <label class="metric-label" for="cType">商品類型</label>
+            <select id="cType" class="input">
+              <option value="0.003">一般個股（證交稅 0.3%）</option>
+              <option value="0.001">台股 ETF（證交稅 0.1%）</option>
+            </select>
+          </div>
+          <div>
+            <label class="metric-label" for="cDiscount">手續費折數（如 0.6 = 6折）</label>
+            <input id="cDiscount" class="input" type="number" value="0.6" step="0.1" min="0.1" max="1" />
+          </div>
+        </div>
+        <div id="calcResult" class="calc-result"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CROSS-PLATFORM SETUP -->
+    <section id="tab-setup" class="hidden">
+      <div class="lesson-grid">
+        <div class="card lesson-card">
+          <h3>Windows 電腦執行方式</h3>
+          <ul>
+            <li><strong>免安裝即時開啟</strong>：直接用 Chrome / Edge 雙擊 <code>index.html</code> 即可開啟。</li>
+            <li><strong>開啟即時證交所報價（推薦）</strong>：雙擊資料夾內的 <code>start_windows.bat</code>，會自動啟動本地伺服器並開啟瀏覽器，立即連線台灣證券交易所取得當日最新報價。</li>
+          </ul>
+        </div>
+        <div class="card lesson-card">
+          <h3>Mac 電腦執行方式</h3>
+          <ul>
+            <li><strong>免安裝即時開啟</strong>：用 Safari / Chrome 打開 <code>index.html</code>。</li>
+            <li><strong>開啟即時證交所報價（推薦）</strong>：雙擊 <code>start_mac.command</code>，或在終端機輸入 <code>python3 server.py</code>，打開 <code>http://localhost:8080</code>。</li>
+          </ul>
+        </div>
+        <div class="card lesson-card">
+          <h3>手機（iPhone / Android）觀看方式</h3>
+          <ul>
+            <li><strong>方法 A（家中 Wi-Fi 直連）</strong>：電腦執行 <code>server.py</code> 後，終端機會顯示一組區網網址（如 <code>http://192.168.1.10:8080</code>），手機連同一個 Wi-Fi 打開就能看即時報價。</li>
+            <li><strong>方法 B（出門也能看）</strong>：把本資料夾上傳到免費的 <strong>GitHub Pages</strong> 或 <strong>Cloudflare Pages</strong>，在手機 Safari / Chrome 點「<strong>加入主畫面</strong>」，就會變成桌面 App！</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="手機導覽">
+    <button class="active" data-tab="watchlist">監看</button>
+    <button data-tab="alerts">提醒</button>
+    <button data-tab="learn">新手教學</button>
+    <button data-tab="calc">試算</button>
+    <button data-tab="setup">跨裝置</button>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. 內建台股資料庫（離線/預覽模式立即運作；連上 server.py 時自動覆寫為證交所最新報價）
+    // =========================================================================
+    const STOCK_CATALOG = {
+      '2330': { code: '2330', name: '台積電', sector: '半導體', price: 1045.0, prevClose: 1030.0, open: 1035.0, high: 1050.0, low: 1032.0, volume: 32840, pe: 24.8, yield: 1.53, desc: '全球晶圓代工龍頭，台股權重最高（約佔大盤 30% 以上），常被稱為「護國神山」。' },
+      '0050': { code: '0050', name: '元大台灣50', sector: '市值型 ETF', price: 194.5, prevClose: 192.8, open: 193.2, high: 195.1, low: 192.9, volume: 11250, pe: 21.2, yield: 2.65, desc: '一次投資台灣市值前 50 大企業，最經典的新手入門與長期定期定額標的。' },
+      '0056': { code: '0056', name: '元大高股息', sector: '高股息 ETF', price: 37.85, prevClose: 38.05, open: 38.00, high: 38.10, low: 37.75, volume: 28900, pe: 14.5, yield: 8.20, desc: '挑選台灣預期現金股利殖利率最高的 50 檔股票，季配息，受存股族青睞。' },
+      '00878': { code: '00878', name: '國泰永續高股息', sector: '高股息 ETF', price: 22.45, prevClose: 22.40, open: 22.42, high: 22.52, low: 22.36, volume: 46120, pe: 15.1, yield: 7.45, desc: '結合 ESG 與過去高配息紀錄的季配息 ETF，波動相對溫和，受益人數眾多。' },
+      '2317': { code: '2317', name: '鴻海', sector: '電腦及週邊', price: 198.0, prevClose: 195.5, open: 196.0, high: 199.5, low: 195.5, volume: 51400, pe: 16.4, yield: 2.73, desc: '全球最大電子代工廠，近年積極布局 AI 伺服器與電動車領域。' },
+      '2454': { code: '2454', name: '聯發科', sector: 'IC 設計', price: 1320.0, prevClose: 1335.0, open: 1330.0, high: 1338.0, low: 1315.0, volume: 5820, pe: 20.5, yield: 4.15, desc: '全球手機晶片與邊緣 AI IC 設計大廠，屬於高價權值股，小資族可用零股參與。' },
+      '2881': { code: '2881', name: '富邦金', sector: '金融保險', price: 91.2, prevClose: 90.6, open: 90.8, high: 91.5, low: 90.5, volume: 19300, pe: 11.8, yield: 3.30, desc: '台灣金控獲利王之一，旗下涵蓋富邦人壽、台北富邦銀行與富邦證券。' },
+      '2882': { code: '2882', name: '國泰金', sector: '金融保險', price: 68.5, prevClose: 68.5, open: 68.6, high: 68.9, low: 68.2, volume: 22150, pe: 11.2, yield: 3.10, desc: '台灣資產規模最大的金控之一，旗下國泰人壽與國泰世華銀行市佔高。' },
+      '2308': { code: '2308', name: '台達電', sector: '電源與自動化', price: 392.0, prevClose: 387.5, open: 389.0, high: 394.5, low: 388.0, volume: 6430, pe: 27.6, yield: 1.65, desc: '全球電源管理與散熱解決方案領導廠商，受惠資料中心與電動車趨勢。' },
+      '2303': { code: '2303', name: '聯電', sector: '半導體', price: 45.8, prevClose: 46.2, open: 46.1, high: 46.3, low: 45.6, volume: 39500, pe: 12.1, yield: 6.55, desc: '成熟製程晶圓代工大廠，股價親民且歷年殖利率較高。' },
+      '2891': { code: '2891', name: '中信金', sector: '金融保險', price: 38.4, prevClose: 38.1, open: 38.2, high: 38.6, low: 38.0, volume: 34200, pe: 12.4, yield: 4.70, desc: '信用卡與消金業務強勁的民營金控，是許多存股族的熱門標的。' },
+      '2412': { code: '2412', name: '中華電', sector: '電信防禦股', price: 124.5, prevClose: 124.0, open: 124.0, high: 125.0, low: 123.5, volume: 7850, pe: 25.4, yield: 3.82, desc: '台灣最大電信龍頭，股價波動極小、配息穩定，屬於防禦型定存股。' }
+    };
+
+    const PRESETS = {
+      etf: ['0050', '0056', '00878', '2330'],
+      bluechip: ['2330', '2317', '2454', '2308', '0050'],
+      finance: ['2881', '2882', '2891', '2412', '00878']
+    };
+
+    // State
+    let watchlist = JSON.parse(localStorage.getItem('tw_watchlist') || 'null') || ['2330', '0050', '0056', '00878', '2317', '2881'];
+    let alerts = JSON.parse(localStorage.getItem('tw_alerts') || '[]');
+    let selectedCode = watchlist[0] || '2330';
+    let liveMode = false;
+
+    function saveState() {
+      localStorage.setItem('tw_watchlist', JSON.stringify(watchlist));
+      localStorage.setItem('tw_alerts', JSON.stringify(alerts));
+    }
+
+    // Deterministic pseudo-random 20-day OHLC generator for visual K-line
+    function generateHistory(stock) {
+      const seed = parseInt(stock.code.replace(/\D/g, ''), 10) || 2330;
+      const days = 20;
+      const bars = [];
+      let p = stock.prevClose * 0.96;
+      for (let i = 0; i < days - 1; i++) {
+        const wave = Math.sin((seed + i * 7) * 0.65) * 0.016 + Math.cos((seed + i * 3) * 0.4) * 0.01;
+        const open = p;
+        const close = +(open * (1 + wave)).toFixed(2);
+        const high = +(Math.max(open, close) * (1 + Math.abs(Math.sin(seed + i)) * 0.012)).toFixed(2);
+        const low = +(Math.min(open, close) * (1 - Math.abs(Math.cos(seed + i)) * 0.012)).toFixed(2);
+        bars.push({ open, high, low, close });
+        p = close;
+      }
+      // Adjust scale smoothly so last bar matches today's actual OHLC
+      const scale = stock.prevClose / (bars[bars.length - 1]?.close || stock.prevClose);
+      const scaled = bars.map(b => ({
+        open: +(b.open * scale).toFixed(2),
+        high: +(b.high * scale).toFixed(2),
+        low: +(b.low * scale).toFixed(2),
+        close: +(b.close * scale).toFixed(2)
+      }));
+      scaled.push({ open: stock.open, high: stock.high, low: stock.low, close: stock.price });
+      return scaled;
+    }
+
+    function getDir(change) {
+      if (change > 0.0001) return 'up';
+      if (change < -0.0001) return 'down';
+      return 'flat';
+    }
+
+    function fmtNum(n, digits = 2) {
+      if (n === null || n === undefined || Number.isNaN(n)) return '—';
+      return Number(n).toLocaleString('zh-TW', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    // =========================================================================
+    // 2. 連線本地 server.py 取得台灣證交所即時/每日報價（無 server 時自動使用內建資料）
+    // =========================================================================
+    async function fetchLiveQuotes() {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      try {
+        const codes = watchlist.join(',');
+        const res = await fetch(`/api/quotes?codes=${encodeURIComponent(codes)}`, { signal: AbortSignal.timeout(4500) });
+        if (!res.ok) throw new Error('API unavailable');
+        const data = await res.json();
+        if (data && data.stocks) {
+          for (const [code, q] of Object.entries(data.stocks)) {
+            const base = STOCK_CATALOG[code] || { code, name: q.name || code, sector: '台股上市', pe: null, yield: null, desc: '台灣證券交易所上市標的。' };
+            STOCK_CATALOG[code] = { ...base, ...q };
+          }
+          if (data.taiex) {
+            const tDir = getDir(data.taiex.change);
+            document.getElementById('taiexVal').textContent = fmtNum(data.taiex.value, 2);
+            document.getElementById('taiexVal').className = `metric-value ${tDir}`;
+            const sign = data.taiex.change > 0 ? '▲ +' : data.taiex.change < 0 ? '▼ ' : '';
+            document.getElementById('taiexChg').textContent = `${sign}${fmtNum(data.taiex.change, 2)} (${data.taiex.pct >= 0 ? '+' : ''}${fmtNum(data.taiex.pct, 2)}%)`;
+            document.getElementById('taiexChg').className = `metric-sub ${tDir}`;
+          }
+          liveMode = true;
+          dot.classList.remove('demo');
+          text.textContent = `證交所即時資料 · ${data.updatedAt || '已更新'}`;
+        }
+      } catch (_) {
+        liveMode = false;
+        dot.classList.add('demo');
+        text.textContent = '離線示範資料（啟動 server.py 即啟用即時報價）';
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // 3. 市場時間判斷（台灣時間 UTC+8）
+    // =========================================================================
+    function updateTaiwanClock() {
+      const now = new Date();
+      const tw = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
+      const day = tw.getDay();
+      const mins = tw.getHours() * 60 + tw.getMinutes();
+      const hh = String(tw.getHours()).padStart(2, '0');
+      const mm = String(tw.getMinutes()).padStart(2, '0');
+      const statusEl = document.getElementById('marketStatus');
+      const clockEl = document.getElementById('clockText');
+      clockEl.textContent = `台北時間 ${hh}:${mm}（09:00–13:30 交易）`;
+      if (day === 0 || day === 6) {
+        statusEl.textContent = '週末休市';
+        statusEl.className = 'metric-value flat';
+      } else if (mins >= 540 && mins <= 810) {
+        statusEl.textContent = '盤中交易中';
+        statusEl.className = 'metric-value up';
+      } else if (mins < 540) {
+        statusEl.textContent = '盤前準備中';
+        statusEl.className = 'metric-value flat';
+      } else {
+        statusEl.textContent = '已收盤';
+        statusEl.className = 'metric-value flat';
+      }
+    }
+
+    // =========================================================================
+    // 4. 渲染清單與詳細面板
+    // =========================================================================
+    function renderWatchlist() {
+      const listEl = document.getElementById('stockList');
+      listEl.innerHTML = '';
+      let upCount = 0, downCount = 0, flatCount = 0;
+
+      watchlist.forEach(code => {
+        const s = STOCK_CATALOG[code];
+        if (!s) return;
+        const chg = s.price - s.prevClose;
+        const pct = s.prevClose ? (chg / s.prevClose) * 100 : 0;
+        const dir = getDir(chg);
+        if (dir === 'up') upCount++; else if (dir === 'down') downCount++; else flatCount++;
+
+        const row = document.createElement('div');
+        row.className = `stock-row ${code === selectedCode ? 'selected' : ''}`;
+        const arrow = dir === 'up' ? '▲ +' : dir === 'down' ? '▼ ' : '';
+        row.innerHTML = `
+          <div>
+            <div class="stock-name">${s.name}</div>
+            <div class="stock-code">${s.code} · ${s.sector || '台股'}</div>
+          </div>
+          <div class="stock-price ${dir}">${fmtNum(s.price, s.price >= 100 ? 1 : 2)}</div>
+          <div class="stock-change">
+            <span class="badge ${dir}">${arrow}${fmtNum(pct, 2)}%</span>
+            <div class="stock-code" style="margin-top:2px;">${chg >= 0 ? '+' : ''}${fmtNum(chg, 2)}</div>
+          </div>
+          <button class="remove-btn" title="從自選移除" data-remove="${code}">✕</button>
+        `;
+        row.addEventListener('click', (e) => {
+          if (e.target.dataset.remove) {
+            e.stopPropagation();
+            watchlist = watchlist.filter(c => c !== code);
+            if (selectedCode === code) selectedCode = watchlist[0] || '2330';
+            saveState();
+            renderAll();
+            return;
+          }
+          selectedCode = code;
+          renderAll();
+        });
+        listEl.appendChild(row);
+      });
+
+      document.getElementById('breadthVal').innerHTML =
+        `<span class="up">${upCount} 漲</span> / <span class="down">${downCount} 跌</span> / <span class="flat">${flatCount} 平</span>`;
+    }
+
+    function renderDetail() {
+      const s = STOCK_CATALOG[selectedCode] || Object.values(STOCK_CATALOG)[0];
+      if (!s) return;
+      const chg = s.price - s.prevClose;
+      const pct = s.prevClose ? (chg / s.prevClose) * 100 : 0;
+      const dir = getDir(chg);
+      const arrow = dir === 'up' ? '▲ +' : dir === 'down' ? '▼ ' : '';
+      const bars = generateHistory(s);
+      const ma20 = bars.reduce((acc, b) => acc + b.close, 0) / bars.length;
+
+      document.getElementById('dCode').textContent = `${s.code} · ${s.sector || '台股'}`;
+      document.getElementById('dName').textContent = s.name;
+      const pEl = document.getElementById('dPrice');
+      pEl.textContent = fmtNum(s.price, s.price >= 100 ? 1 : 2);
+      pEl.className = `detail-price-big ${dir}`;
+      document.getElementById('dChange').innerHTML =
+        `<span class="badge ${dir}">${arrow}${fmtNum(chg, 2)} (${pct >= 0 ? '+' : ''}${fmtNum(pct, 2)}%)</span>`;
+
+      document.getElementById('dOpen').textContent = fmtNum(s.open, 2);
+      document.getElementById('dHigh').textContent = fmtNum(s.high, 2);
+      document.getElementById('dLow').textContent = fmtNum(s.low, 2);
+      document.getElementById('dVol').textContent = Number(s.volume || 0).toLocaleString('zh-TW');
+      document.getElementById('dPe').textContent = s.pe ? `${s.pe} 倍` : '—';
+      document.getElementById('dYield').textContent = s.yield ? `${s.yield}%` : '—';
+      document.getElementById('dLotCost').textContent = `${fmtNum((s.price * 1000) / 10000, 1)} 萬元`;
+      document.getElementById('dMa20').textContent = fmtNum(ma20, 2);
+
+      const trendText = s.price >= ma20
+        ? '目前股價位於 20 日均線（月線）<strong>上方</strong>，代表近一個月平均買進的人多半處於獲利狀態，短期趨勢偏強。'
+        : '目前股價位於 20 日均線（月線）<strong>下方</strong>，代表短期表現偏弱，進場前可多觀察止跌訊號。';
+
+      document.getElementById('dBeginnerTip').innerHTML =
+        `<strong>新手白話解讀：</strong>${s.desc || ''}<br/>${trendText} 買 1 張（1,000 股）約需 <strong>${fmtNum(s.price * 1000, 0)} 元</strong>；預算有限也可改買「零股」（例如 10 股約 ${fmtNum(s.price * 10, 0)} 元）。`;
+
+      drawKlineChart(bars);
+    }
+
+    function drawKlineChart(bars) {
+      const canvas = document.getElementById('klineCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(300, rect.width * dpr);
+      canvas.height = Math.max(180, rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width || 360;
+      const h = rect.height || 220;
+      const styles = getComputedStyle(document.documentElement);
+      const upColor = styles.getPropertyValue('--up').trim();
+      const downColor = styles.getPropertyValue('--down').trim();
+      const gridColor = styles.getPropertyValue('--border').trim();
+      const textColor = styles.getPropertyValue('--text-subtle').trim();
+      const maColor = styles.getPropertyValue('--accent').trim();
+
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 14, right: 52, bottom: 20, left: 8 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const minP = Math.min(...bars.map(b => b.low)) * 0.992;
+      const maxP = Math.max(...bars.map(b => b.high)) * 1.008;
+      const range = maxP - minP || 1;
+      const yOf = (p) => pad.top + ((maxP - p) / range) * plotH;
+
+      // Grid lines
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillStyle = textColor;
+      for (let i = 0; i <= 3; i++) {
+        const y = pad.top + (plotH / 3) * i;
+        const val = maxP - (range / 3) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(val.toFixed(1), w - pad.right + 6, y + 4);
+      }
+
+      // Candles
+      const step = plotW / bars.length;
+      const bodyW = Math.max(4, step * 0.56);
+      bars.forEach((b, idx) => {
+        const x = pad.left + idx * step + step / 2;
+        const isUp = b.close >= b.open;
+        const color = isUp ? upColor : downColor;
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.5;
+
+        // Wick
+        ctx.beginPath();
+        ctx.moveTo(x, yOf(b.high));
+        ctx.lineTo(x, yOf(b.low));
+        ctx.stroke();
+
+        // Body
+        const yTop = yOf(Math.max(b.open, b.close));
+        const yBot = yOf(Math.min(b.open, b.close));
+        const bh = Math.max(2, yBot - yTop);
+        ctx.fillRect(x - bodyW / 2, yTop, bodyW, bh);
+      });
+
+      // 5-day Moving Average line
+      ctx.strokeStyle = maColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let started = false;
+      bars.forEach((_, idx) => {
+        if (idx < 4) return;
+        const ma5 = bars.slice(idx - 4, idx + 1).reduce((a, c) => a + c.close, 0) / 5;
+        const x = pad.left + idx * step + step / 2;
+        const y = yOf(ma5);
+        if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+      });
+      ctx.stroke();
+    }
+
+    // =========================================================================
+    // 5. 到價提醒
+    // =========================================================================
+    function renderAlerts() {
+      const sel = document.getElementById('alertStockSelect');
+      sel.innerHTML = watchlist.map(c => {
+        const s = STOCK_CATALOG[c];
+        return s ? `<option value="${c}">${c} ${s.name}（現價 ${s.price}）</option>` : '';
+      }).join('');
+
+      const list = document.getElementById('alertList');
+      let triggeredCount = 0;
+
+      if (alerts.length === 0) {
+        list.innerHTML = '<p class="muted mt-12">尚未設定任何到價提醒。你可以在上方選擇股票並輸入目標價！</p>';
+      } else {
+        list.innerHTML = alerts.map((a, idx) => {
+          const s = STOCK_CATALOG[a.code];
+          const cur = s ? s.price : 0;
+          const hit = s && ((a.cond === 'gte' && cur >= a.target) || (a.cond === 'lte' && cur <= a.target));
+          if (hit) triggeredCount++;
+          return `
+            <div class="alert-item">
+              <div>
+                <strong>${a.code} ${s ? s.name : ''}</strong>
+                <span class="muted"> ${a.cond === 'gte' ? '≥' : '≤'} ${a.target} 元（目前 ${cur} 元）</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge ${hit ? 'up' : 'flat'}">${hit ? '已達標！' : '監控中'}</span>
+                <button class="remove-btn" data-del-alert="${idx}">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-del-alert]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            alerts.splice(Number(btn.dataset.delAlert), 1);
+            saveState();
+            renderAlerts();
+          });
+        });
+      }
+
+      const countEl = document.getElementById('alertCountVal');
+      countEl.textContent = triggeredCount;
+      countEl.className = `metric-value ${triggeredCount > 0 ? 'up' : ''}`;
+    }
+
+    // =========================================================================
+    // 6. 互動 K 線模擬器
+    // =========================================================================
+    function renderKlineSim() {
+      let o = +document.getElementById('simOpen').value;
+      let c = +document.getElementById('simClose').value;
+      let h = +document.getElementById('simHigh').value;
+      let l = +document.getElementById('simLow').value;
+      if (h < Math.max(o, c)) { h = Math.max(o, c); document.getElementById('simHigh').value = h; }
+      if (l > Math.min(o, c)) { l = Math.min(o, c); document.getElementById('simLow').value = l; }
+
+      document.getElementById('simOpenVal').textContent = o;
+      document.getElementById('simCloseVal').textContent = c;
+      document.getElementById('simHighVal').textContent = h;
+      document.getElementById('simLowVal').textContent = l;
+
+      const styles = getComputedStyle(document.documentElement);
+      const isUp = c >= o;
+      const color = isUp ? styles.getPropertyValue('--up').trim() : styles.getPropertyValue('--down').trim();
+      const textColor = styles.getPropertyValue('--text').trim();
+      const yOf = (v) => 200 - ((v - 80) / 40) * 180;
+
+      const yTop = yOf(Math.max(o, c));
+      const yBot = yOf(Math.min(o, c));
+      const bh = Math.max(4, yBot - yTop);
+
+      document.getElementById('klineSvg').innerHTML = `
+        <line x1="100" y1="${yOf(h)}" x2="100" y2="${yOf(l)}" stroke="${color}" stroke-width="3" />
+        <rect x="74" y="${yTop}" width="52" height="${bh}" rx="3" fill="${color}" />
+        <text x="136" y="${yOf(h) + 4}" font-size="11" fill="${textColor}">最高 ${h}</text>
+        <text x="136" y="${yOf(l) + 4}" font-size="11" fill="${textColor}">最低 ${l}</text>
+        <text x="10" y="${yOf(o) + 4}" font-size="11" fill="${textColor}">開 ${o}</text>
+        <text x="10" y="${yOf(c) + 4}" font-size="11" fill="${color}" font-weight="700">收 ${c}</text>
+      `;
+
+      const explain = isUp
+        ? (c === o ? '十字線（多空平手）' : `紅 K 棒（收盤比開盤高 ${c - o} 元）`)
+        : `綠 K 棒（收盤比開盤低 ${o - c} 元）`;
+      document.getElementById('klineExplain').textContent = explain;
+    }
+
+    // =========================================================================
+    // 7. 新手小測驗
+    // =========================================================================
+    const QUIZ = [
+      {
+        q: '1. 在台灣股市中，看到某檔股票呈現「紅色」代表什麼意思？',
+        opts: ['股價下跌了', '股價上漲了', '股票暫停交易'],
+        ans: 1,
+        exp: '台股採「紅漲綠跌」，與歐美股市（綠漲紅跌）剛好相反喔！'
+      },
+      {
+        q: '2. 某檔股票目前股價 50 元，請問買進「1 張」大約需要多少本金（不含手續費）？',
+        opts: ['500 元', '5,000 元', '50,000 元'],
+        ans: 2,
+        exp: '台股 1 張 = 1,000 股，所以 50 元 × 1,000 股 = 50,000 元。如果預算不夠，也可以買零股（1～999 股）。'
+      },
+      {
+        q: '3. 哪一個選項最適合完全不懂選股的新手作為起步學習？',
+        opts: ['借錢全押單一飆股', '從分散風險的市值型 ETF（如 0050）與定期定額開始', '每天看漲停板就追買'],
+        ans: 1,
+        exp: '市值型 ETF 一次分散在 50 家大公司，搭配閒錢與定期定額，能大幅降低單一公司踩雷的風險。'
+      }
+    ];
+
+    function renderQuiz() {
+      const container = document.getElementById('quizContainer');
+      container.innerHTML = QUIZ.map((item, qi) => `
+        <div style="margin-bottom:16px;">
+          <div style="font-weight:600;">${item.q}</div>
+          ${item.opts.map((opt, oi) => `<button class="quiz-option" data-q="${qi}" data-o="${oi}">${opt}</button>`).join('')}
+          <div id="quiz-exp-${qi}" class="muted mt-12 hidden"></div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.quiz-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qi = Number(btn.dataset.q);
+          const oi = Number(btn.dataset.o);
+          const qObj = QUIZ[qi];
+          container.querySelectorAll(`[data-q="${qi}"]`).forEach(b => b.classList.remove('correct', 'wrong'));
+          btn.classList.add(oi === qObj.ans ? 'correct' : 'wrong');
+          const expEl = document.getElementById(`quiz-exp-${qi}`);
+          expEl.classList.remove('hidden');
+          expEl.textContent = (oi === qObj.ans ? '✅ 答對了！' : '❌ 再想想看：') + qObj.exp;
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. 損益與手續費試算機
+    // =========================================================================
+    function renderCalc() {
+      const buy = +document.getElementById('cBuyPrice').value || 0;
+      const sell = +document.getElementById('cSellPrice').value || 0;
+      const shares = +document.getElementById('cShares').value || 0;
+      const taxRate = +document.getElementById('cType').value || 0.003;
+      const disc = +document.getElementById('cDiscount').value || 0.6;
+
+      const buyAmt = buy * shares;
+      const sellAmt = sell * shares;
+      const buyFee = Math.max(1, Math.floor(buyAmt * 0.001425 * disc));
+      const sellFee = Math.max(1, Math.floor(sellAmt * 0.001425 * disc));
+      const tax = Math.floor(sellAmt * taxRate);
+      const totalCost = buyAmt + buyFee;
+      const netIncome = sellAmt - sellFee - tax;
+      const profit = netIncome - totalCost;
+      const roi = totalCost > 0 ? (profit / totalCost) * 100 : 0;
+      const dir = getDir(profit);
+
+      document.getElementById('calcResult').innerHTML = `
+        <div><div class="metric-label">買進總成本（含手續費 ${buyFee} 元）</div><div class="metric-value" style="font-size:18px;">${fmtNum(totalCost, 0)} 元</div></div>
+        <div><div class="metric-label">賣出費用（手續費 ${sellFee} + 證交稅 ${tax}）</div><div class="metric-value" style="font-size:18px;">${fmtNum(sellFee + tax, 0)} 元</div></div>
+        <div><div class="metric-label">實際淨損益</div><div class="metric-value ${dir}" style="font-size:18px;">${profit >= 0 ? '+' : ''}${fmtNum(profit, 0)} 元</div></div>
+        <div><div class="metric-label">報酬率</div><div class="metric-value ${dir}" style="font-size:18px;">${roi >= 0 ? '+' : ''}${fmtNum(roi, 2)}%</div></div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. 事件綁定與初始化
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('section[id^="tab-"]').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      if (tabId === 'watchlist') renderDetail();
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('addStockBtn').addEventListener('click', () => {
+      const raw = document.getElementById('addStockInput').value.trim();
+      if (!raw) return;
+      let match = Object.values(STOCK_CATALOG).find(s => s.code === raw || s.name.includes(raw));
+      const code = match ? match.code : raw.replace(/\D/g, '');
+      if (!code) { alert('請輸入正確的台股代號（例如 2330、0050）'); return; }
+      if (!STOCK_CATALOG[code]) {
+        STOCK_CATALOG[code] = {
+          code, name: `台股 ${code}`, sector: '自訂標的', price: 100, prevClose: 100, open: 100, high: 100, low: 100, volume: 0, pe: null, yield: null,
+          desc: '啟動本地 server.py 後會自動向證交所查詢此代號的即時資料。'
+        };
+      }
+      if (!watchlist.includes(code)) watchlist.unshift(code);
+      selectedCode = code;
+      document.getElementById('addStockInput').value = '';
+      saveState();
+      fetchLiveQuotes();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        watchlist = [...PRESETS[btn.dataset.preset]];
+        selectedCode = watchlist[0];
+        saveState();
+        fetchLiveQuotes();
+      });
+    });
+
+    document.getElementById('addAlertBtn').addEventListener('click', () => {
+      const code = document.getElementById('alertStockSelect').value;
+      const cond = document.getElementById('alertCondSelect').value;
+      const target = parseFloat(document.getElementById('alertPriceInput').value);
+      if (!code || Number.isNaN(target) || target <= 0) {
+        alert('請輸入有效的目標價格');
+        return;
+      }
+      alerts.push({ code, cond, target });
+      document.getElementById('alertPriceInput').value = '';
+      saveState();
+      renderAlerts();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', fetchLiveQuotes);
+
+    // Theme toggle
+    const savedTheme = localStorage.getItem('tw_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = savedTheme;
+    document.getElementById('themeBtn').textContent = savedTheme === 'dark' ? '☀' : '☾';
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('tw_theme', next);
+      document.getElementById('themeBtn').textContent = next === 'dark' ? '☀' : '☾';
+      renderDetail();
+      renderKlineSim();
+    });
+
+    ['simOpen', 'simClose', 'simHigh', 'simLow'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderKlineSim);
+    });
+    ['cBuyPrice', 'cSellPrice', 'cShares', 'cType', 'cDiscount'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderCalc);
+    });
+
+    window.addEventListener('resize', () => renderDetail());
+
+    function renderAll() {
+      renderWatchlist();
+      renderDetail();
+      renderAlerts();
+    }
+
+    updateTaiwanClock();
+    setInterval(updateTaiwanClock, 30000);
+    renderAll();
+    renderKlineSim();
+    renderQuiz();
+    renderCalc();
+    fetchLiveQuotes();
+  </script>
+</body>
+</html>
